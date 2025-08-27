@@ -1,0 +1,92 @@
+# values.yaml
+
+# -- Включение развертывания jitsi-admin
+enabled: true
+
+# -- Референс на релиз jitsi-meet (для автоматического получения значений)
+jitsiMeetRelease: "jitsi"
+
+# -- Настройки образа
+image:
+  repository: ghcr.io/h2-invent/jitsi-admin
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# -- Секрет для pull образа из private registry
+imagePullSecrets: []
+# - name: regcred
+
+# -- Имя развертывания
+nameOverride: ""
+# -- Полное имя приложения
+fullnameOverride: ""
+
+# -- Конфигурация Pod'а
+podAnnotations: {}
+podLabels: {}
+
+# -- Ресурсы для контейнера
+resources:
+  requests:
+    memory: "256Mi"
+    cpu: "250m"
+  limits:
+    memory: "512Mi"
+    cpu: "500m"
+
+# -- Node selector, affinity и tolerations
+nodeSelector: {}
+affinity: {}
+tolerations: []
+
+# -- Основные настройки Jitsi Admin (ОБЯЗАТЕЛЬНО ЗАПОЛНИТЬ)
+config:
+  # Публичный URL вашего Jitsi Meet
+  jitsiServiceUrl: "https://jitsi.your-domain.com"
+  
+  # XMPP настройки (должны совпадать с настройками jitsi-meet)
+  xmppDomain: "meet.jitsi"
+  xmppAuthDomain: "auth.meet.jitsi" 
+  xmppMucDomain: "muc.meet.jitsi"
+  xmppInternalMucDomain: "internal-muc.meet.jitsi"
+  
+  # URL сервисов внутри кластера
+  jicofoServiceUrl: "http://{{ .Values.jitsiMeetRelease }}-jicofo:8888"
+  jvbServiceUrl: "http://{{ .Values.jitsiMeetRelease }}-jvb:8080"
+  jibriServiceUrl: "http://{{ .Values.jitsiMeetRelease }}-jibri:2222"
+  
+  # Дополнительные настройки
+  timezone: "Europe/Moscow"
+  logLevel: "info"
+
+# -- Учетные данные администратора XMPP (СЕКРЕТЫ!)
+secret:
+  # JID пользователя без домена (например: "admin")
+  xmppAdminUser: "admin"
+  # Пароль пользователя (СГЕНЕРИРУЙТЕ СИЛЬНЫЙ ПАРОЛЬ!)
+  xmppAdminPassword: ""
+
+# -- Конфигурация Service
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 3000
+
+# -- Конфигурация Ingress
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+  hosts:
+    - host: "admin.jitsi.your-domain.com"
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: jitsi-admin-tls
+      hosts:
+        - "admin.jitsi.your-domain.com"

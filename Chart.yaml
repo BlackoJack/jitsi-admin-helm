@@ -1,0 +1,11 @@
+apiVersion: v2
+name: jitsi-admin
+description: A Helm chart for deploying H2-invent Jitsi Admin UI
+type: application
+version: 0.1.0
+appVersion: "latest"
+dependencies:
+  - name: jitsi-meet
+    version: "~v1.5.1"
+    repository: "https://jitsi-contrib.github.io/jitsi-helm"
+    condition: jitsi-meet.enabled
